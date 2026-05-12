@@ -8,13 +8,13 @@ third_party {
   license_type: NOTICE
   last_upgrade_date {
     year: 2026
-    month: 3
-    day: 13
+    month: 5
+    day: 12
   }
   homepage: "https://github.com/google/TestParameterInjector"
   identifier {
     type: "Git"
     value: "https://github.com/google/TestParameterInjector"
-    version: "309659ddd85284c49d3942005d9f7ad64402f16b"
+    version: "cef221461f533262be22017e880a254cdce67281"
   }
 }
