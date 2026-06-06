@@ -23,28 +23,45 @@ frameworks used at Google.
 
 ## Getting started
 
-### JUnit4
+<details>
+<summary><b>JUnit4 (Java)</b></summary>
 
 To start using `TestParameterInjector` right away, copy the following snippet:
 
 ```java
 import com.google.testing.junit.testparameterinjector.TestParameterInjector;
 import com.google.testing.junit.testparameterinjector.TestParameter;
+import com.google.testing.junit.testparameterinjector.TestParameters;
 
 @RunWith(TestParameterInjector.class)
 public class MyTest {
 
   @TestParameter boolean isDryRun;
 
-  @Test public void test1(@TestParameter boolean enableFlag) {
-    // ...
+  enum FetchResponseCode { FOUND, NOT_FOUND, ERROR }
+
+  @Test
+  public void test1(@TestParameter FetchResponseCode responseCode) {
+    // This test method is run 6 times for all combinations of isDryRun and responseCode
   }
 
-  @Test public void test2(@TestParameter MyEnum myEnum) {
-    // ...
+  @Test
+  public void test2(
+      @TestParameter boolean withDeadline,
+      @TestParameter({"20", "100"}) int limit) {
+    // This test method is run 2*2*2=8 times
   }
 
-  enum MyEnum { VALUE_A, VALUE_B, VALUE_C }
+  @Test
+  @TestParameters("{age: 17, expectIsAdult: false}")
+  @TestParameters("{age: 22, expectIsAdult: true}")
+  public void test3(int age, boolean expectIsAdult) {
+    // This test method is run 4 times:
+    //   - isDryRun=false, age=17, expectIsAdult=false
+    //   - isDryRun=false, age=22, expectIsAdult=true
+    //   - isDryRun=true,  age=17, expectIsAdult=false
+    //   - isDryRun=true,  age=22, expectIsAdult=true
+  }
 }
 ```
 
@@ -54,40 +71,123 @@ And add the following dependency to your `.pom` file:
 <dependency>
   <groupId>com.google.testparameterinjector</groupId>
   <artifactId>test-parameter-injector</artifactId>
-  <version>1.18</version>
+  <version>1.22</version>
   <scope>test</scope>
 </dependency>
 ```
 
-or see [this maven.org
-page](https://search.maven.org/artifact/com.google.testparameterinjector/test-parameter-injector)
+or see [this Maven
+page](https://central.sonatype.com/artifact/com.google.testparameterinjector/test-parameter-injector)
 for instructions for other build tools.
 
-### JUnit5 (Jupiter)
+Additionally, Java needs to be compiled with the `-parameters` compiler option.
+This can be done for example:
+
+- In Maven with the `maven-compiler-plugin`: Add `<parameters>true</parameters>` to `<configuration>`
+- With Gradle: Add `options.compilerArgs << "-parameters"`
+
+</details>
 <details>
-<summary>Click to expand</summary>
+<summary><b>JUnit4 (Kotlin)</b></summary>
+
+To start using `TestParameterInjector` right away, copy the following snippet:
+
+```kotlin
+import com.google.testing.junit.testparameterinjector.TestParameterInjector
+import com.google.testing.junit.testparameterinjector.TestParameter
+import com.google.testing.junit.testparameterinjector.KotlinTestParameters.testValues
+
+@RunWith(TestParameterInjector::class)
+class MyTest(
+  @TestParameter val isDryRun: Boolean
+) {
+
+  enum class FetchResponseCode { FOUND, NOT_FOUND, ERROR }
+
+  @Test
+  fun test1(@TestParameter responseCode: FetchResponseCode) {
+    // This test method is run 6 times for all combinations of isDryRun and responseCode
+  }
+
+  @Test
+  fun test2(
+      @TestParameter withDeadline: Boolean
+      @TestParameter limit: Int = testValues(20, 100)) {
+    // This test method is run 2*2*2=8 times
+  }
+
+  data class AgeCheckTestCase(val age: Int, val expectIsAdult: Boolean)
+
+  @Test
+  fun test3(
+    @TestParameter testCase: AgeCheckTestCase = testValues(
+        AgeCheckTestCase(17, false),
+        AgeCheckTestCase(22, true),
+    )
+  ) {
+    // This test method is run 4 times:
+    //   - isDryRun=false, testCase=AgeCheckTestCase(17, false)
+    //   - isDryRun=false, testCase=AgeCheckTestCase(22, true)
+    //   - isDryRun=true,  testCase=AgeCheckTestCase(17, false)
+    //   - isDryRun=true,  testCase=AgeCheckTestCase(22, true)
+  }
+}
+```
+
+And add the following dependency to your `.pom` file:
+
+```xml
+<dependency>
+  <groupId>com.google.testparameterinjector</groupId>
+  <artifactId>test-parameter-injector</artifactId>
+  <version>1.22</version>
+  <scope>test</scope>
+</dependency>
+```
+
+or see [this Maven
+page](https://central.sonatype.com/artifact/com.google.testparameterinjector/test-parameter-injector)
+for instructions for other build tools.
+</details>
+
+<details>
+<summary><b>JUnit5 (Jupiter)</b></summary>
 
 To start using `TestParameterInjector` right away, copy the following snippet:
 
 ```java
 import com.google.testing.junit.testparameterinjector.junit5.TestParameterInjectorTest;
 import com.google.testing.junit.testparameterinjector.junit5.TestParameter;
+import com.google.testing.junit.testparameterinjector.junit5.TestParameters;
 
 class MyTest {
 
   @TestParameter boolean isDryRun;
 
+  enum FetchResponseCode { FOUND, NOT_FOUND, ERROR }
+
   @TestParameterInjectorTest
-  void test1(@TestParameter boolean enableFlag) {
-    // ...
+  public void test1(@TestParameter FetchResponseCode responseCode) {
+    // This test method is run 6 times for all combinations of isDryRun and responseCode
   }
 
   @TestParameterInjectorTest
-  void test2(@TestParameter MyEnum myEnum) {
-    // ...
+  public void test2(
+      @TestParameter boolean withDeadline,
+      @TestParameter({"20", "100"}) int limit) {
+    // This test method is run 2*2*2=8 times
   }
 
-  enum MyEnum { VALUE_A, VALUE_B, VALUE_C }
+  @TestParameterInjectorTest
+  @TestParameters("{age: 17, expectIsAdult: false}")
+  @TestParameters("{age: 22, expectIsAdult: true}")
+  public void test3(int age, boolean expectIsAdult) {
+    // This test method is run 4 times:
+    //   - isDryRun=false, age=17, expectIsAdult=false
+    //   - isDryRun=false, age=22, expectIsAdult=true
+    //   - isDryRun=true,  age=17, expectIsAdult=false
+    //   - isDryRun=true,  age=22, expectIsAdult=true
+  }
 }
 ```
 
@@ -97,14 +197,20 @@ And add the following dependency to your `.pom` file:
 <dependency>
   <groupId>com.google.testparameterinjector</groupId>
   <artifactId>test-parameter-injector-junit5</artifactId>
-  <version>1.18</version>
+  <version>1.22</version>
   <scope>test</scope>
 </dependency>
 ```
 
-or see [this maven.org
-page](https://search.maven.org/artifact/com.google.testparameterinjector/test-parameter-injector-junit5)
+or see [this Maven
+page](https://central.sonatype.com/artifact/com.google.testparameterinjector/test-parameter-injector-junit5)
 for instructions for other build tools.
+
+Additionally, Java needs to be compiled with the `-parameters` compiler option.
+This can be done for example:
+
+- In Maven with the `maven-compiler-plugin`: Add `<parameters>true</parameters>` to `<configuration>`
+- With Gradle: Add `options.compilerArgs << "-parameters"`
 
 </details>
 
@@ -165,7 +271,12 @@ and behavior in `@Before` methods.
 
 #### Supported types
 
-The following examples show most of the supported types. See the `@TestParameter` javadoc for more details. 
+The following examples show most of the supported types. See the
+[`@TestParameter` javadoc](https://google.github.io/TestParameterInjector/docs/latest/com/google/testing/junit/testparameterinjector/TestParameter.html)
+for more details. 
+
+<details>
+<summary><b>Java</b></summary>
 
 ```java
 // Enums
@@ -189,6 +300,27 @@ The following examples show most of the supported types. See the `@TestParameter
 ```
 
 For non-primitive types (e.g. String, enums, bytes), `"null"` is always parsed as the `null` reference.
+</details>
+<details>
+<summary><b>Kotlin</b></summary>
+
+```kotlin
+// Enums
+@TestParameter a: AnimalEnum // Implies all possible values of AnimalEnum
+@TestParameter a: AnimalEnum = testValues(AnimalEnum.CAT, AnimalEnum.DOG)
+
+// Strings
+@TestParameter animalName: String = testValues("cat", "dog")
+
+// Primitives
+@TestParameter b: Boolean // Implies {true, false}
+@TestParameter i: Int = testValues(1, 2, 3)
+@TestParameter d: Double = testValues(1.0, 1.5, 2.0)
+
+// ... Any type is supported when using testValues()
+```
+
+</details>
 
 #### Multiple parameters: All combinations are run
 
@@ -218,9 +350,14 @@ public class MyTest {
 If you want to explicitly define which combinations are run, see the next
 sections.
 
-### Use a test enum for enumerating more complex parameter combinations
+### Defining correlated parameters
 
-Use this strategy if you want to:
+#### Custom type
+
+<details>
+<summary><b>Java</b></summary>
+
+Use a **test enum** if you want to:
 
 -   Explicitly specify the combination of parameters
 -   or your parameters are too large to be encoded in a `String` in a readable
@@ -230,7 +367,7 @@ Example:
 
 ```java
 @RunWith(TestParameterInjector.class)
-class MyTest {
+public class MyTest {
 
   enum FruitVolumeTestCase {
     APPLE(Fruit.newBuilder().setName("Apple").setShape(SPHERE).build(), /* expectedVolume= */ 3.1),
@@ -240,7 +377,10 @@ class MyTest {
     final Fruit fruit;
     final double expectedVolume;
 
-    FruitVolumeTestCase(Fruit fruit, double expectedVolume) { ... }
+    FruitVolumeTestCase(Fruit fruit, double expectedVolume) {
+      this.fruit = fruit;
+      this.expectedVolume = expectedVolume;
+    }
   }
 
   @Test
@@ -259,7 +399,46 @@ MyTest#calculateVolume_success[BANANA]
 MyTest#calculateVolume_success[MELON]
 ```
 
-### `@TestParameters` for defining sets of parameters
+</details>
+<details>
+<summary><b>Kotlin</b></summary>
+
+To explicitly specify the combination of parameters, we recommend using a **data
+class** as follows:
+
+```kotlin
+@RunWith(TestParameterInjector::class)
+class MyTest {
+
+  data class AgeCheckTestCase(val age: Int, val expectIsAdult: Boolean)
+
+  @Test
+  fun personIsAdult(
+    @TestParameter testCase: AgeCheckTestCase = testValues(
+        AgeCheckTestCase(17, false),
+        AgeCheckTestCase(22, true),
+    )
+  ) { /*...*/ }
+}
+```
+
+> Tip: Consider setting a custom name if the data class is non-trivial:
+>
+> ```kotlin
+> import com.google.testing.junit.testparameterinjector.KotlinTestParameters.namedTestValues
+>
+> @Test
+> fun personIsAdult(
+>   @TestParameter testCase: AgeCheckTestCase = namedTestValues(
+>       "teenager"  to AgeCheckTestCase(17, false),
+>       "young adult"  to AgeCheckTestCase(22, true),
+>   )
+> ) { /*...*/ }
+> ```
+
+</details>
+
+#### `@TestParameters`
 
 You can also explicitly enumerate the sets of test parameters via a list of YAML
 mappings:
@@ -268,7 +447,7 @@ mappings:
 @Test
 @TestParameters("{age: 17, expectIsAdult: false}")
 @TestParameters("{age: 22, expectIsAdult: true}")
-public void personIsAdult(int age, boolean expectIsAdult) { ... }
+public void personIsAdult(int age, boolean expectIsAdult) { /*...*/ }
 ```
 
 which would generate the following tests:
@@ -279,7 +458,8 @@ MyTest#personIsAdult[{age: 22, expectIsAdult: true}]
 ```
 
 The string format supports the same types as `@TestParameter` (e.g. enums). See
-the `@TestParameters` javadoc for more info.
+the [`@TestParameters` javadoc](https://google.github.io/TestParameterInjector/docs/latest/com/google/testing/junit/testparameterinjector/TestParameters.html)
+for more info.
 
 `@TestParameters` works in the same way on the constructor, in which case all
 tests will be run for the given parameter sets.
@@ -290,7 +470,7 @@ tests will be run for the given parameter sets.
 > @Test
 > @TestParameters(customName = "teenager", value = "{age: 17, expectIsAdult: false}")
 > @TestParameters(customName = "young adult", value = "{age: 22, expectIsAdult: true}")
-> public void personIsAdult(int age, boolean expectIsAdult) { ... }
+> public void personIsAdult(int age, boolean expectIsAdult) { /*...*/ }
 > ```
 >
 > This will generate the following test names:
@@ -298,6 +478,27 @@ tests will be run for the given parameter sets.
 > ```
 > MyTest#personIsAdult[teenager]
 > MyTest#personIsAdult[young adult]
+> ```
+
+> Note: The parameters string is parsed as YAML without knowing the target
+> types. Therefore, strings that could be interpreted as numbers or booleans
+> should be escaped.
+>
+> For example:
+>
+> ```java
+> @Test
+> @TestParameters("{phoneNumber: +12155555555}")
+> public void parsePhoneNumber_success(String phoneNumber) { /*...*/ }
+> ```
+>
+> will result `phoneNumber = "12155555555"`, without the `+` prefix. You can fix
+> this by surrounding the string value with quotes:
+>
+> ```java
+> @Test
+> @TestParameters("{phoneNumber: '+12155555555'}")
+> public void parsePhoneNumber_success(String phoneNumber) { /*...*/ }
 > ```
 
 ### Filtering unwanted parameters
@@ -323,13 +524,16 @@ enum Fruit { APPLE, BANANA, CHERRY }
 Note that the above works regardless of what parameterization framework you
 choose.
 
-## Advanced usage
+## [Advanced] Dynamic parameter generation
 
 **Note about JUnit4 vs JUnit5:**<br />
 The code below assumes you're using JUnit4. For JUnit5 users, simply remove the
 `@RunWith` annotation and replace `@Test` by `@TestParameterInjectorTest`.
 
-### Dynamic parameter generation for `@TestParameter`
+### `@TestParameter`
+
+<details>
+<summary><b>Java</b></summary>
 
 Instead of providing a list of parsable strings, you can implement your own
 `TestParameterValuesProvider` as follows:
@@ -345,7 +549,7 @@ public void matchesAllOf_throwsOnNull(
 
 private static final class CharMatcherProvider extends TestParameterValuesProvider {
   @Override
-  public List<CharMatcher> provideValues(Context context) {
+  protected ImmutableList<CharMatcher> provideValues(Context context) {
     return ImmutableList.of(CharMatcher.any(), CharMatcher.ascii(), CharMatcher.whitespace());
   }
 }
@@ -361,10 +565,10 @@ Notes:
 -   The returned objects' `toString()` will be used for the test names. If you
     want to customize the value names, you can do that as follows:
 
-    ```
+    ```java
     private static final class FruitProvider extends TestParameterValuesProvider {
       @Override
-      public List<?> provideValues(Context context) {
+      protected ImmutableList<?> provideValues(Context context) {
         return ImmutableList.of(
             value(new Apple()).withName("apple"),
             value(new Banana()).withName("banana"));
@@ -377,7 +581,47 @@ Notes:
     providers that take into account custom annotations with extra data, or the
     implementation of abstract methods on a base test class.
 
-### Dynamic parameter generation for `@TestParameters`
+</details>
+<details>
+<summary><b>Kotlin</b></summary>
+
+Instead of providing a varargs list of values, you can dynamically provide one
+as follows:
+
+```kotlin
+import com.google.testing.junit.testparameterinjector.KotlinTestParameters.testValuesIn
+
+@Test
+fun sendInvalidRequest_fails(
+      @TestParameter invalidRequest: GetGshoeRequest =
+          testValuesIn(readRequestsFromFile("invalid_get_gshoe_requests.textproto"))
+  ) { /*...*/ }
+
+private fun readRequestsFromFile(filename: String): List<GetGshoeRequest> { /*...*/ }
+```
+
+Notes:
+
+-   The test values are calculated before `@Before[Class]` or any `@Rule`s, so
+    don't rely on any state initialized in there.
+-   The test values' `toString()` will be used for the test names. If you want
+    to customize the value names, you can do that as follows:
+
+    ```kotlin
+    import com.google.testing.junit.testparameterinjector.KotlinTestParameters.namedTestValuesIn
+
+    @Test
+    fun sendInvalidRequest_fails(
+          @TestParameter invalidRequest: GetGshoeRequest =
+              namedTestValuesIn(readRequestsFromFile("invalid_get_gshoe_requests.textproto"))
+      ) { /*...*/ }
+
+    private fun readRequestsFromFile(filename: String): Map<String, GetGshoeRequest> { /*...*/ }
+    ```
+
+</details>
+
+### `@TestParameters`
 
 Instead of providing a YAML mapping of parameters, you can implement your own
 `TestParametersValuesProvider` as follows:
@@ -405,5 +649,44 @@ static final class IsAdultValueProvider extends TestParametersValuesProvider {
         .build()
     );
   }
+}
+```
+
+## Limitations
+
+### Kotlin constructor values
+
+Due to JUnit limitations (in both JUnit4 and JUnit5), it is impossible to
+use `KotlinTestParameters.testValues` and friends in a constructor:
+
+```kotlin
+// This does *not* work
+class MyTest(
+  @TestParameter val age: Int = testValues(17, 22)
+) { /* ... */ }
+
+// Fall back to Java version. This works:
+class MyTest(
+  @TestParameter("17", "22") val age: Int
+) { /* ... */ }
+```
+
+## Combination with other runners
+
+### Robolectric (Android)
+
+A Robolectric compatible version of `TestParameterInjector` is available as
+[`RobolectricTestParameterInjector`](https://robolectric.org/javadoc/latest/org/robolectric/RobolectricTestParameterInjector.html),
+which supports all the features of the base `RobolectricTestRunner` in addition
+to the parameterization features of `TestParameterInjector`.
+
+```java
+import org.robolectric.RobolectricTestParameterInjector;
+
+@RunWith(RobolectricTestParameterInjector.class)
+public class MyRobolectricTest {
+
+  @Test
+  public void test(@TestParameter boolean value) { /*...*/ }
 }
 ```

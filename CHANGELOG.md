@@ -1,3 +1,72 @@
+## 1.22
+
+- **Kotlin default parameters**: Added support for an alternative way to specify
+  test values in Kotlin:
+
+  Examples:
+
+```kotlin
+import com.google.testing.junit.testparameterinjector.KotlinTestParameters.testValues
+import com.google.testing.junit.testparameterinjector.KotlinTestParameters.namedTestValues
+import com.google.testing.junit.testparameterinjector.KotlinTestParameters.testValuesIn
+
+@TestParameter limit: Int = testValues(20, 100),
+
+@TestParameter testCase: AgeCheckTestCase = namedTestValues(
+    "teenager"  to AgeCheckTestCase(17, false),
+    "young adult"  to AgeCheckTestCase(22, true),
+),
+
+@TestParameter invalidRequest: Request =
+    testValuesIn(readRequestsFromFile("invalid_requests.json")),
+```
+
+- **Minor breaking change:** Because of the above, Kotlin test methods with
+  default parameters will no longer work. These defaults would never have been
+  used anyway.
+- **Minor breaking change:** TestParameterInjector will now fail tests that
+  specify both `@TestParameters` on the method and `@TestParameter` on a
+  parameter.
+
+## 1.21
+
+- Add public method `computeTestMethods(List<FrameworkMethod> methods)` to
+  `TestParameterInjector` API. This can be useful for creating custom extensions
+  of `TestParameterInjector`.
+
+## 1.20
+
+- **New Compile-Time Dependency on Kotlin:** The library now includes a
+  compile-time dependency on the **Kotlin Standard Library (`kotlin-stdlib`)**
+  and **Kotlin Reflection (`kotlin-reflect`)**. This is required to properly
+  support Kotlin tests (see the next two changes).
+
+  If this dependency is causing problems, please let us know by raising an
+  issue. If there is enough need for this, we can justify adding an extra
+  artefact that omits the Kotlin part.
+- Bugfix for Kotlin v2.2.20: Get parameter names via Kotlin reflection because
+  those via Java reflection have changed to include the class.
+- Fix the breaking change in TestParameterInjector v1.19: By getting the
+  parameter names via Kotlin, the breaking change in 1.19 is no longer breaking
+  when directly upgrading to 1.20
+- **Breaking change:** TestParametersValuesProvider must return at least one
+  value. If your use case requires (sometimes) disabling the test by returning
+  zero values, override
+  `TestParametersValuesProvider.valuesListCanBeEmptyWhichMeansThatTheTestWillBeSkipped()`.
+
+## 1.19
+
+- Fix for 2025 Kotlin change  that causes the field/parameter of a primary
+  constructor to get its annotation on both the field and the constructor
+  parameter. See
+  https://github.com/google/TestParameterInjector/commit/2f831443f10686087762e55c51bc2d124ffa3bc5
+
+  **Breaking change:** Kotlin test classes that have fields **and** constructor
+  parameters with overlapping types will cause an error unless the Java
+  `-parameters` option is enabled during compilation.
+- Bugfix: Work around a flaky Android-23 crash with annotation proxies. See
+  https://github.com/google/TestParameterInjector/commit/26d981a83d6883d68f5677f3b495682fc35646fd
+
 ## 1.18
 
 - Made some internal JUnit4 methods of `TestParameterInjector` public:
