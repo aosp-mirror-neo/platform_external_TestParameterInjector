@@ -35,6 +35,7 @@ java_library {
     visibility: [
         "//cts/tests/app/WallpaperTest",
         "//cts/tests/autofillservice",
+        "//cts/tests/BatteryManager",
         "//cts/tests/mediapc",
         "//cts/tests/surfacecontrol",
         "//cts/tests/tests/app",
