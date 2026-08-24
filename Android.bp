@@ -10,6 +10,7 @@ package {
 
 java_library {
     name: "TestParameterInjector",
+    test_only: true,
     sdk_version: "current",
     srcs: [
         "junit4/src/main/java/**/*.java",
